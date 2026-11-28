@@ -195,6 +195,24 @@ HashMap Map(int capacity){
     return map;
 }
 
+void freeEverything(HashMap map){
+    int cap=map.capacity;
+
+    for(int i=0; i < cap; i++){
+        Node *curr=*(map.bucket + i);
+
+        while(curr){
+            Node *temp=curr;
+            curr=curr->next;
+
+            free(temp->node);
+            free(temp);
+        }
+    }
+
+    free(map.bucket);
+}
+
 int main(void){
 
     Cache cache;
@@ -204,7 +222,7 @@ int main(void){
     while(1){
         char input[2000]={'\0'};
 
-        fgets(input,1999,stdin);
+        if(fgets(input, sizeof(input), stdin) == NULL) break;
         input[strcspn(input,"\n")]='\0';
 
         int indx=0;
@@ -253,8 +271,13 @@ int main(void){
             int key=0;
             int error=0;
 
+            if(input[indx] < 48 || input[indx] > 57){
+                printf("Please enter key to put into the cache.\n");
+                continue;
+            }
+
             while(input[indx] >= 48 && input[indx] <= 57){
-                if((long) key * 10 + input[indx] - 48 > INT_MAX){
+                if((long long) key * 10 + input[indx] - 48 > INT_MAX){
                     error=1;
                     break;
                 }
