@@ -222,7 +222,7 @@ int main(void){
     while(1){
         char input[2000]={'\0'};
 
-        if(fgets(input, sizeof(input), stdin) == NULL) break;
+        if(fgets(input, sizeof(input) - 1, stdin) == NULL) break;
         input[strcspn(input,"\n")]='\0';
 
         int indx=0;
@@ -245,6 +245,8 @@ int main(void){
 
             while(input[indx] >= 48 && input[indx] <= 57){
                 cap=cap * 10 + input[indx++] - 48;
+
+                if(cap > 1000) break;
             }
 
             if(cap <= 0 || cap > 1000){
@@ -371,7 +373,7 @@ int main(void){
             }
             
 
-            freeEverything(map);
+            if(isInitialized) freeEverything(map);
             return 0;
         }
         else{
