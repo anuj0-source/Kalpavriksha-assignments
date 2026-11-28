@@ -369,7 +369,9 @@ int main(void){
                 printf("Please enter a valid command.\n");
                 continue;
             }
+            
 
+            freeEverything(map);
             return 0;
         }
         else{
