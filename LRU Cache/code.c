@@ -334,7 +334,7 @@ int main(void){
             int error=0;
 
             while(input[indx] >= 48 && input[indx] <= 57){
-                if((long) key * 10 + input[indx] - 48 > INT_MAX){
+                if((long long) key * 10 + input[indx] - 48 > INT_MAX){
                     error=1;
                     break;
                 }
