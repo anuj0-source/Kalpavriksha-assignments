@@ -237,7 +237,7 @@ int main(void){
 
         if(strcmp(oper,"createCache") == 0){
             if(input[indx] == '\0'){
-                printf("Please enter the capicity to initialize the cache.\n");
+                printf("Please enter the capacity to initialize the cache.\n");
                 continue;
             }
 
