@@ -235,6 +235,7 @@ void removeFromReady(ReadyQueue *rq,TerminatedQueue *tq,int pid){
             return;
         }
 
+        prev=curr;
         curr=curr->next;
     }
 
@@ -260,6 +261,7 @@ void removeFromWaiting(WaitingQueue *wq,TerminatedQueue *tq,int pid){
             addToTerminated(tq,removing->pid,removing);
             return;
         }
+        prev=curr;
         curr=curr->next;
     }
 }
@@ -284,6 +286,7 @@ void incrementWaiting(WaitingQueue *wq,ReadyQueue *rq,Map *map){
 
             QNode *temp=curr;
             curr=curr->next;
+            currPcb->state=READY;
             addToReady(rq,temp->pid,temp);
         }
         else{
@@ -301,22 +304,38 @@ void CPU(Map *killMap, Map *map, WaitingQueue *wq, ReadyQueue *rq, TerminatedQue
                 PCB *currKillPcb = temp->pcb;
                 int killId = currKillPcb->pid;
 
-                if(currKillPcb->state == READY){
-                    removeFromReady(rq, tq, killId);
-                }
-                else if(currKillPcb->state == WAITING){
-                    removeFromWaiting(wq, tq, killId);
-                }
+                if(currKillPcb->state != TERMINATED){
+                    if(currKillPcb->state == READY){
+                        removeFromReady(rq, tq, killId);
+                    }
+                    else if(currKillPcb->state == WAITING){
+                        removeFromWaiting(wq, tq, killId);
+                    }
 
-                currKillPcb->state = TERMINATED;
+                    currKillPcb->state = TERMINATED;
 
-                printf("%d\t%s\t%d\t%d\tKILLED AT %d\t-\t-\n",
-                       currKillPcb->pid, currKillPcb->name, currKillPcb->burst_time,
-                       currKillPcb->ioDuration,timer);
+                    printf("%d\t%s\t%u\t%u\tKILLED AT %u\t-\t-\n",
+                           currKillPcb->pid, currKillPcb->name, currKillPcb->burst_time,
+                           currKillPcb->ioDuration, timer);
+                }
 
                 Node *prev = temp;
                 temp = temp->next;
                 free(prev);
+            }
+        }
+
+        while(rq->front){
+            PCB *frontPcb = get(map, rq->front->pid);
+            if(frontPcb->ioDuration > 0 && frontPcb->ioStart == 0 && frontPcb->timeWaited == 0){
+                QNode *front = rq->front;
+                dequeueReady(rq);
+
+                frontPcb->state = WAITING;
+                addToWaiting(wq, front->pid, front);
+            }
+            else{
+                break;
             }
         }
 
@@ -340,17 +359,21 @@ void CPU(Map *killMap, Map *map, WaitingQueue *wq, ReadyQueue *rq, TerminatedQue
                 dequeueReady(rq);
 
                 currPcb->state = TERMINATED;
-                int turnAroundTime = timer;
-                int waitingTime = turnAroundTime - currPcb->burst_time;
+                unsigned int turnAroundTime = timer;
+                unsigned int waitingTime = turnAroundTime - currPcb->burst_time;
 
                 addToTerminated(tq, front->pid, front);
-                if(killMap->size > 0) printf("%d\t%s\t%d\t%d\tOK\t%d\t%d\n",
-                       currPcb->pid, currPcb->name, currPcb->burst_time,
-                       currPcb->ioDuration, turnAroundTime, waitingTime);
 
-                else printf("%d\t%s\t%d\t%d\t%d\t%d\n",
-                       currPcb->pid, currPcb->name, currPcb->burst_time,
-                       currPcb->ioDuration, turnAroundTime, waitingTime);
+                if(killMap->size > 0){
+                    printf("%d\t%s\t%u\t%u\tOK\t%u\t%u\n",
+                           currPcb->pid, currPcb->name, currPcb->burst_time,
+                           currPcb->ioDuration, turnAroundTime, waitingTime);
+                }
+                else{
+                    printf("%d\t%s\t%u\t%u\t%u\t%u\n",
+                           currPcb->pid, currPcb->name, currPcb->burst_time,
+                           currPcb->ioDuration, turnAroundTime, waitingTime);
+                }
             }
             else if(currPcb->ioDuration > 0 && currPcb->timeExecuted == currPcb->ioStart){
                 QNode *front = rq->front;
